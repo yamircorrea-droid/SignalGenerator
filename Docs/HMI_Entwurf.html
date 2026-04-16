@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<title>HMI Signalgenerator — Entwurfsoptionen</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:#111;display:flex;flex-direction:column;align-items:center;
+  padding:18px;gap:12px;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh;}
+
+/* ── Toolbar ──────────────────────────────────────────────────────────── */
+.toolbar{display:flex;gap:7px;align-items:center;background:#1E1E1E;border:1px solid #333;
+  border-radius:6px;padding:8px 14px;width:1060px;flex-wrap:wrap;}
+.toolbar span{color:#666;font-size:11px;margin-right:3px;white-space:nowrap;}
+.tbtn{padding:4px 12px;border-radius:3px;border:1px solid #3A3A3A;cursor:pointer;
+  font-size:11px;font-weight:bold;background:#282828;color:#777;transition:all .15s;}
+.tbtn.active{background:#1A2E44;border-color:#4A90D9;color:#4FC3F7;}
+.tbtn:hover:not(.active){background:#303030;color:#BBB;}
+.tsep{width:1px;height:22px;background:#333;margin:0 4px;}
+
+/* ── HMI Outer ────────────────────────────────────────────────────────── */
+.hmi{width:1060px;background:#3C3C3C;border:3px solid #1A1A1A;
+  border-radius:5px;overflow:hidden;box-shadow:0 8px 32px #000C;}
+
+/* ── Header ──────────────────────────────────────────────────────────── */
+.hmi-hdr{height:50px;background:#242424;border-bottom:2px solid #4A90D9;
+  display:flex;align-items:center;justify-content:space-between;padding:0 18px;}
+.hmi-hdr-title{font-size:14px;font-weight:bold;letter-spacing:2.5px;color:#DDD;text-transform:uppercase;}
+.hmi-hdr-right{display:flex;align-items:center;gap:10px;font-size:10px;color:#555;}
+.sdot{width:9px;height:9px;border-radius:50%;background:#333;transition:all .3s;}
+.sdot.on{background:#44DD44;box-shadow:0 0 6px #44DD44BB;}
+
+/* ── Body wrapper ─────────────────────────────────────────────────────── */
+.hmi-body-wrap{display:flex;flex-direction:column;}
+
+/* ══ LAYOUT A — Seitenleiste ═══════════════════════════════════════════ */
+.layout-A .body-A{display:flex;height:590px;}
+.layout-B .body-A,.layout-C .body-A{display:none;}
+
+.nav-sidebar{width:200px;min-width:200px;background:#2E2E2E;border-right:2px solid #1E1E1E;
+  display:flex;flex-direction:column;padding:12px 10px;gap:6px;}
+.nav-lbl{font-size:9px;font-weight:bold;letter-spacing:1.5px;color:#555;text-transform:uppercase;
+  border-bottom:1px solid #242424;padding-bottom:5px;margin-bottom:2px;}
+.nav-btn{display:flex;flex-direction:column;padding:10px 12px;border-radius:4px;
+  border:2px solid transparent;background:#252525;color:#777;cursor:pointer;
+  transition:all .18s;text-align:left;gap:2px;}
+.nav-btn:hover{background:#2E2E2E;color:#AAA;}
+.nav-btn.active{background:#1A2E44;border-color:#4A90D9;color:#4FC3F7;}
+.nav-btn .nb-t{font-size:12px;font-weight:bold;letter-spacing:.3px;}
+.nav-btn .nb-s{font-size:10px;color:#555;font-weight:normal;}
+.nav-btn.active .nb-s{color:#3A7FAA;}
+.nav-btn .nb-dot{width:7px;height:7px;border-radius:50%;background:#333;
+  align-self:flex-end;margin-top:-16px;transition:all .18s;}
+.nav-btn.active .nb-dot{background:#4A90D9;box-shadow:0 0 4px #4A90D9;}
+
+/* ══ LAYOUT B — Tab-Leiste ═════════════════════════════════════════════ */
+.layout-A .body-B,.layout-C .body-B{display:none;}
+.layout-B .body-B{display:flex;flex-direction:column;height:590px;}
+.tab-bar{display:flex;background:#222;border-bottom:2px solid #1A1A1A;height:44px;flex-shrink:0;}
+.tab-btn{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;
+  border:none;background:transparent;color:#666;cursor:pointer;transition:all .18s;
+  font-size:11px;font-weight:bold;border-bottom:3px solid transparent;}
+.tab-btn:hover{background:#2A2A2A;color:#AAA;}
+.tab-btn.active{color:#4FC3F7;border-bottom-color:#4A90D9;background:#1E1E1E;}
+.tab-btn .tab-s{font-size:9px;color:#555;font-weight:normal;}
+.tab-btn.active .tab-s{color:#3A7FAA;}
+.tab-frame{flex:1;overflow:hidden;position:relative;}
+
+/* ══ LAYOUT C — Kacheln ════════════════════════════════════════════════ */
+.layout-A .body-C,.layout-B .body-C{display:none;}
+.layout-C .body-C{display:flex;flex-direction:column;height:590px;}
+.tile-home{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  padding:24px;background:#353535;height:100%;align-content:center;}
+.tile-home.hidden{display:none;}
+.tile{background:#2A2A2A;border:2px solid #333;border-radius:6px;padding:20px 16px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;
+  transition:all .2s;min-height:130px;justify-content:center;}
+.tile:hover{background:#303030;border-color:#4A90D9;transform:translateY(-2px);}
+.tile:hover .tile-icon svg path,.tile:hover .tile-icon svg polyline,.tile:hover .tile-icon svg line{stroke:#4FC3F7;}
+.tile-icon{width:70px;height:40px;}
+.tile-icon svg{width:100%;height:100%;}
+.tile-name{font-size:13px;font-weight:bold;color:#CCC;letter-spacing:.5px;}
+.tile-desc{font-size:10px;color:#555;text-align:center;line-height:1.4;}
+.tile-detail{display:none;flex:1;position:relative;}
+.tile-detail.visible{display:flex;flex-direction:column;}
+.tile-back{display:flex;align-items:center;gap:8px;padding:8px 16px;
+  background:#222;border-bottom:1px solid #1A1A1A;}
+.tile-back button{padding:4px 12px;border-radius:3px;border:1px solid #3A3A3A;
+  background:#252525;color:#888;font-size:11px;cursor:pointer;}
+.tile-back button:hover{background:#333;color:#CCC;}
+.tile-back span{font-size:11px;color:#555;letter-spacing:1px;}
+.tile-content{flex:1;overflow:hidden;position:relative;}
+
+/* ── Frame (shared content area) ─────────────────────────────────────── */
+.frame{flex:1;background:#393939;position:relative;overflow:hidden;}
+.sub-vis{display:none;width:100%;height:100%;padding:16px 20px;
+  flex-direction:column;gap:12px;animation:fadeIn .2s ease;}
+.sub-vis.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:translateX(0)}}
+.sv-hdr{font-size:10px;font-weight:bold;letter-spacing:1.5px;color:#555;
+  text-transform:uppercase;border-bottom:1px solid #2A2A2A;padding-bottom:6px;}
+
+/* ── Shared param row ─────────────────────────────────────────────────── */
+.p-row{display:flex;align-items:center;gap:8px;}
+.p-lbl{font-size:11px;color:#777;flex-shrink:0;}
+.p-inp{background:#1C1C1C;border:1px solid #383838;border-radius:3px;color:#DDD;
+  font-size:13px;font-family:'Consolas',monospace;padding:5px 8px;text-align:right;
+  outline:none;transition:border-color .2s;}
+.p-inp:focus{border-color:#4A90D9;}
+.p-inp:disabled{color:#333;border-color:#222;cursor:not-allowed;}
+.p-unit{font-size:10px;color:#555;min-width:28px;}
+.p-sep{border-top:1px solid #252525;margin:2px 0;}
+
+/* ── Signal type buttons ──────────────────────────────────────────────── */
+.sig-row{display:flex;gap:8px;}
+.sig-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:10px 6px;border-radius:4px;border:2px solid transparent;
+  background:#252525;color:#777;cursor:pointer;transition:all .18s;font-size:11px;font-weight:bold;}
+.sig-btn:hover{background:#2E2E2E;color:#AAA;}
+.sig-btn.active{border-color:#4A90D9;background:#1A2E44;color:#4FC3F7;}
+.sig-btn svg{width:55px;height:28px;}
+
+/* ── Preview box ──────────────────────────────────────────────────────── */
+.prev-box{background:#181818;border:1px solid #232323;border-radius:4px;
+  padding:6px;display:flex;align-items:center;}
+.prev-box svg{width:100%;display:block;}
+
+/* ── Toggle button ────────────────────────────────────────────────────── */
+.tog-btn{padding:5px 14px;border-radius:3px;border:1px solid #383838;
+  background:#242424;color:#666;font-size:11px;font-weight:bold;cursor:pointer;transition:all .15s;}
+.tog-btn.on{background:#1A2E44;border-color:#4A90D9;color:#4FC3F7;}
+
+/* ── Control buttons ──────────────────────────────────────────────────── */
+.ctrl-row{display:flex;gap:8px;align-items:center;}
+.c-btn{padding:6px 14px;border-radius:3px;border:1px solid #383838;background:#222;
+  color:#777;font-size:11px;font-weight:bold;cursor:pointer;transition:all .15s;}
+.c-btn:hover{background:#2E2E2E;color:#BBB;}
+.c-btn.prim{border-color:#4A90D9;color:#4FC3F7;background:#1A2A38;}
+
+/* ── Display ──────────────────────────────────────────────────────────── */
+.disp{background:#111;border:2px solid #222;border-radius:4px;padding:8px 14px;
+  font-family:'Consolas',monospace;color:#44DD44;text-align:right;
+  letter-spacing:1px;box-shadow:inset 0 2px 6px #00000088;}
+.disp-lg{font-size:28px;min-width:180px;}
+.disp-sm{font-size:15px;min-width:120px;}
+
+/* ══ VIS_Wellengenerator ═══════════════════════════════════════════════ */
+.wg-layout{display:flex;gap:14px;flex:1;min-height:0;}
+.wg-left{width:220px;display:flex;flex-direction:column;gap:10px;}
+.wg-right{flex:1;display:flex;flex-direction:column;gap:10px;}
+
+/* ══ VIS_Sollwertspruenge ═══════════════════════════════════════════════ */
+.sp-layout{display:flex;gap:14px;flex:1;min-height:0;}
+.sp-left{width:200px;display:flex;flex-direction:column;gap:7px;}
+.sp-right{flex:1;display:flex;flex-direction:column;gap:8px;}
+.sp-sec{font-size:9px;letter-spacing:1px;color:#555;text-transform:uppercase;
+  border-bottom:1px solid #252525;padding-bottom:4px;margin-top:4px;}
+
+/* ══ VIS_Hand ══════════════════════════════════════════════════════════ */
+.hand-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;}
+.hand-ch{background:#2C2C2C;border-radius:5px;border:1px solid #222;
+  padding:14px;display:flex;flex-direction:column;gap:10px;}
+.hand-ch-hdr{font-size:10px;font-weight:bold;letter-spacing:1.5px;color:#555;
+  text-transform:uppercase;border-bottom:1px solid #252525;padding-bottom:5px;}
+.hand-disp-big{font-size:36px;text-align:center;background:#111;border:2px solid #1A3A1A;
+  border-radius:4px;padding:10px;font-family:'Consolas',monospace;color:#44DD44;
+  box-shadow:inset 0 2px 8px #000000AA;letter-spacing:2px;}
+.hand-adj{display:flex;gap:6px;justify-content:center;}
+.adj-btn{padding:8px 14px;border-radius:3px;border:1px solid #383838;background:#222;
+  color:#888;font-size:15px;font-weight:bold;cursor:pointer;transition:all .15s;min-width:44px;}
+.adj-btn:hover{background:#2E2E2E;color:#EEE;}
+.adj-btn:active{background:#1A3A1A;border-color:#44AA44;color:#44DD44;}
+.adj-lbl{font-size:9px;color:#444;text-align:center;margin-top:2px;}
+
+/* ══ VIS_Frequenzgenerator ═════════════════════════════════════════════ */
+.fq-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;}
+.fq-ch{background:#2C2C2C;border-radius:5px;border:1px solid #222;
+  padding:14px;display:flex;flex-direction:column;gap:8px;}
+.fq-ch-hdr{font-size:10px;font-weight:bold;letter-spacing:1.5px;color:#555;
+  text-transform:uppercase;border-bottom:1px solid #252525;padding-bottom:5px;}
+
+/* ══ VIS_Tabelle ═══════════════════════════════════════════════════════ */
+.tbl-layout{display:flex;gap:14px;flex:1;min-height:0;}
+.tbl-left{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;}
+.tbl-right{width:180px;display:flex;flex-direction:column;gap:8px;}
+.lut-table{width:100%;border-collapse:collapse;font-size:12px;}
+.lut-table th{background:#1E1E1E;color:#555;font-size:9px;letter-spacing:1px;
+  text-transform:uppercase;padding:6px 8px;text-align:left;border-bottom:1px solid #181818;}
+.lut-table td{padding:4px 8px;border-bottom:1px solid #252525;color:#888;
+  vertical-align:middle;height:28px;}
+.lut-table tr:hover td{background:#272727;}
+.lut-table tr.lut-active td{background:#1A2A1A;color:#CCC;}
+.lut-inp{background:#1C1C1C;border:1px solid #333;border-radius:2px;color:#DDD;
+  font-size:12px;font-family:'Consolas',monospace;padding:3px 6px;text-align:right;
+  width:90px;outline:none;}
+.lut-inp:focus{border-color:#4A90D9;}
+.out-select{display:flex;flex-direction:column;gap:6px;}
+.out-sec{font-size:9px;letter-spacing:1px;color:#555;text-transform:uppercase;
+  border-bottom:1px solid #252525;padding-bottom:4px;margin-top:4px;}
+.out-btn{padding:8px 10px;border-radius:3px;border:2px solid transparent;
+  background:#222;color:#666;font-size:11px;font-weight:bold;cursor:pointer;
+  transition:all .18s;text-align:left;display:flex;align-items:center;gap:6px;}
+.out-btn:hover{background:#2A2A2A;color:#AAA;}
+.out-btn.on{background:#1A2A1E;border-color:#44AA44;color:#44CC44;}
+.out-dot{width:7px;height:7px;border-radius:50%;background:#333;flex-shrink:0;}
+.out-btn.on .out-dot{background:#44CC44;box-shadow:0 0 4px #44CC44;}
+
+/* ── Footer ───────────────────────────────────────────────────────────── */
+.hmi-ftr{height:60px;background:#242424;border-top:2px solid #1A1A1A;
+  display:flex;align-items:center;padding:0 18px;gap:14px;}
+.ftr-en-btn{padding:9px 20px;border-radius:4px;border:2px solid #444;background:#1E1E1E;
+  color:#666;font-size:12px;font-weight:bold;letter-spacing:1px;cursor:pointer;transition:all .2s;min-width:150px;}
+.ftr-en-btn.on{background:#1A3A1A;border-color:#44CC44;color:#44DD44;box-shadow:0 0 7px #44DD4433;}
+.ftr-ch{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.ftr-ch-lbl{font-size:10px;color:#555;text-align:right;line-height:1.6;}
+
+/* ── TC3 Notes ────────────────────────────────────────────────────────── */
+.notes{width:1060px;background:#1A1A1A;border:1px solid #2A2A2A;border-radius:5px;padding:14px 18px;}
+.notes h3{font-size:11px;color:#555;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+.notes table{width:100%;border-collapse:collapse;font-size:11px;}
+.notes th{text-align:left;color:#444;font-size:10px;padding:4px 10px;border-bottom:1px solid #222;}
+.notes td{padding:5px 10px;border-bottom:1px solid #1E1E1E;color:#666;vertical-align:top;}
+.notes td:first-child{color:#888;white-space:nowrap;}
+.ok{color:#44AA44 !important;font-weight:bold;}
+.warn{color:#F39C12 !important;font-weight:bold;}
+.note-txt{color:#555 !important;font-size:10px;}
+</style>
+</head>
+<body class="theme-dark">
+
+<!-- ── Toolbar ───────────────────────────────────────────────────────── -->
+<div class="toolbar">
+  <span>LAYOUTOPTION:</span>
+  <button class="tbtn active" id="btnLA" onclick="setLayout('A',this)">A — Seitenleiste</button>
+  <button class="tbtn" id="btnLB" onclick="setLayout('B',this)">B — Tab-Leiste</button>
+  <button class="tbtn" id="btnLC" onclick="setLayout('C',this)">C — Kacheln</button>
+  <div class="tsep"></div>
+  <span>AKTIVER BEREICH:</span>
+  <button class="tbtn active" id="tb0" onclick="navigate('wg')">Wellengenerator</button>
+  <button class="tbtn" id="tb1" onclick="navigate('sp')">Sollwertsprünge</button>
+  <button class="tbtn" id="tb2" onclick="navigate('hand')">Hand</button>
+  <button class="tbtn" id="tb3" onclick="navigate('fq')">Frequenzgenerator</button>
+  <button class="tbtn" id="tb4" onclick="navigate('tbl')">Tabelle</button>
+</div>
+
+<!-- ── HMI Screen ─────────────────────────────────────────────────────── -->
+<div class="hmi layout-A" id="hmi">
+
+  <!-- Header (shared) -->
+  <div class="hmi-hdr">
+    <div class="hmi-hdr-title">Signalgenerator</div>
+    <div class="hmi-hdr-right">
+      <div class="sdot" id="sdot"></div>
+      <span id="statusTxt">GESPERRT</span>
+      &nbsp;|&nbsp; TwinCAT 3 · Build 4026.21
+    </div>
+  </div>
+
+  <div class="hmi-body-wrap">
+
+  <!-- ══ LAYOUT A: Seitenleiste ══════════════════════════════════════════ -->
+  <div class="body-A">
+    <div class="nav-sidebar">
+      <div class="nav-lbl">Betriebsmodus</div>
+      <button class="nav-btn active" id="nbA0" onclick="navigate('wg')">
+        <span class="nb-t">Wellengenerator</span>
+        <span class="nb-s">Rechteck · Sinus · Dreieck</span>
+        <span class="nb-dot"></span>
+      </button>
+      <button class="nav-btn" id="nbA1" onclick="navigate('sp')">
+        <span class="nb-t">Sollwertsprünge</span>
+        <span class="nb-s">Min · Max · Höhe · Rampe</span>
+        <span class="nb-dot"></span>
+      </button>
+      <button class="nav-btn" id="nbA2" onclick="navigate('hand')">
+        <span class="nb-t">Hand</span>
+        <span class="nb-s">2× Sollwert + 2× Offset</span>
+        <span class="nb-dot"></span>
+      </button>
+      <button class="nav-btn" id="nbA3" onclick="navigate('fq')">
+        <span class="nb-t">Frequenzgenerator</span>
+        <span class="nb-s">Kanal Q · Kanal p</span>
+        <span class="nb-dot"></span>
+      </button>
+      <button class="nav-btn" id="nbA4" onclick="navigate('tbl')">
+        <span class="nb-t">Tabelle</span>
+        <span class="nb-s">Look-Up-Table · Profil</span>
+        <span class="nb-dot"></span>
+      </button>
+      <div style="margin-top:auto;font-size:9px;color:#3A3A3A;line-height:1.8;border-top:1px solid #1E1E1E;padding-top:8px;">
+        <div>g_AktiveVis (STRING)</div>
+        <div id="infoVis" style="color:#2A5A7A;">'VIS_Wellengenerator'</div>
+        <div style="margin-top:4px;">Frame: Frame_Modus</div>
+        <div style="color:#2A5A2A;">Scaling: Isotropic</div>
+      </div>
+    </div>
+    <div class="frame" id="frameA"><!-- sub-vis injected here by JS --></div>
+  </div>
+
+  <!-- ══ LAYOUT B: Tab-Leiste ════════════════════════════════════════════ -->
+  <div class="body-B">
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tbB0" onclick="navigate('wg')">
+        <span>Wellengenerator</span><span class="tab-s">Rechteck · Sinus · Dreieck</span>
+      </button>
+      <button class="tab-btn" id="tbB1" onclick="navigate('sp')">
+        <span>Sollwertsprünge</span><span class="tab-s">Min · Max · Höhe</span>
+      </button>
+      <button class="tab-btn" id="tbB2" onclick="navigate('hand')">
+        <span>Hand</span><span class="tab-s">2× SW + 2× Offset</span>
+      </button>
+      <button class="tab-btn" id="tbB3" onclick="navigate('fq')">
+        <span>Frequenzgenerator</span><span class="tab-s">Kanal Q · Kanal p</span>
+      </button>
+      <button class="tab-btn" id="tbB4" onclick="navigate('tbl')">
+        <span>Tabelle</span><span class="tab-s">Look-Up-Table</span>
+      </button>
+    </div>
+    <div class="tab-frame" id="frameB"></div>
+  </div>
+
+  <!-- ══ LAYOUT C: Kacheln ════════════════════════════════════════════════ -->
+  <div class="body-C">
+    <div class="tile-home" id="tileHome">
+      <div class="tile" onclick="navigate('wg')">
+        <div class="tile-icon"><svg viewBox="0 0 70 40">
+          <path d="M2,20 C10,4 20,4 35,20 C50,36 60,36 68,20" fill="none" stroke="#555" stroke-width="2.5"/>
+        </svg></div>
+        <div class="tile-name">Wellengenerator</div>
+        <div class="tile-desc">Rechteck · Sinus · Dreieck<br>Frequenz · Amplitude</div>
+      </div>
+      <div class="tile" onclick="navigate('sp')">
+        <div class="tile-icon"><svg viewBox="0 0 70 40">
+          <polyline points="2,36 2,24 18,24 18,14 34,14 34,6 50,6 50,6 68,6" fill="none" stroke="#555" stroke-width="2.5"/>
+        </svg></div>
+        <div class="tile-name">Sollwertsprünge</div>
+        <div class="tile-desc">Min · Max · Sprunghöhe<br>Zeit · Rampe [ms]</div>
+      </div>
+      <div class="tile" onclick="navigate('hand')">
+        <div class="tile-icon"><svg viewBox="0 0 70 40">
+          <rect x="8" y="10" width="24" height="20" rx="3" fill="none" stroke="#555" stroke-width="2"/>
+          <rect x="38" y="10" width="24" height="20" rx="3" fill="none" stroke="#555" stroke-width="2"/>
+          <line x1="20" y1="20" x2="20" y2="20" stroke="#555" stroke-width="3" stroke-linecap="round"/>
+          <line x1="50" y1="20" x2="50" y2="20" stroke="#555" stroke-width="3" stroke-linecap="round"/>
+        </svg></div>
+        <div class="tile-name">Hand</div>
+        <div class="tile-desc">2× Sollwert<br>2× Offset</div>
+      </div>
+      <div class="tile" onclick="navigate('fq')">
+        <div class="tile-icon"><svg viewBox="0 0 70 40">
+          <path d="M2,20 C8,6 14,6 20,20 C26,34 32,34 38,20 C44,6 50,6 56,20 C62,34 66,34 68,20" fill="none" stroke="#555" stroke-width="2.5"/>
+        </svg></div>
+        <div class="tile-name">Frequenzgenerator</div>
+        <div class="tile-desc">Kanal Q · Kanal p<br>Unabhängige Frequenzen</div>
+      </div>
+      <div class="tile" onclick="navigate('tbl')">
+        <div class="tile-icon"><svg viewBox="0 0 70 40">
+          <rect x="4" y="6" width="62" height="6" rx="1" fill="none" stroke="#555" stroke-width="1.5"/>
+          <rect x="4" y="16" width="62" height="6" rx="1" fill="#333" stroke="#555" stroke-width="1.5"/>
+          <rect x="4" y="26" width="62" height="6" rx="1" fill="none" stroke="#555" stroke-width="1.5"/>
+        </svg></div>
+        <div class="tile-name">Tabelle</div>
+        <div class="tile-desc">Look-Up-Table<br>Analog · Feldbus</div>
+      </div>
+    </div>
+    <div class="tile-detail" id="tileDetail">
+      <div class="tile-back">
+        <button onclick="goHome()">← Übersicht</button>
+        <span id="tileDetailLabel">WELLENGENERATOR</span>
+      </div>
+      <div class="tile-content" id="frameC"></div>
+    </div>
+  </div>
+
+  </div><!-- /body-wrap -->
+
+  <!-- Footer (shared) -->
+  <div class="hmi-ftr">
+    <button class="ftr-en-btn" id="enBtn" onclick="toggleEnable()">■ GESPERRT</button>
+    <div style="font-size:9px;color:#333;line-height:1.7;"><div>g_Freigabe : BOOL</div><div>Toggle</div></div>
+    <div class="ftr-ch">
+      <div class="ftr-ch-lbl">KANAL A<br><span style="color:#2A2A2A;font-size:9px;">g_AusgangA</span></div>
+      <div class="disp disp-sm" id="dispA">0.0000</div>
+    </div>
+    <div class="ftr-ch" style="margin-left:12px;">
+      <div class="ftr-ch-lbl">KANAL B<br><span style="color:#2A2A2A;font-size:9px;">g_AusgangB</span></div>
+      <div class="disp disp-sm" id="dispB">0.0000</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── TC3 Hinweise ────────────────────────────────────────────────────── -->
+<div class="notes">
+  <h3>TwinCAT 3 Build 4026.21 — Machbarkeitsprüfung</h3>
+  <table>
+    <tr><th>Element</th><th>TC3 nativ</th><th>Hinweis</th></tr>
+    <tr><td>Buttons, Numeric-Ein/Ausgaben, Text</td><td class="ok">✅ Nativ</td><td class="note-txt">Standard PLC Visualization</td></tr>
+    <tr><td>Frame + Visualisierungswechsel (STRING)</td><td class="ok">✅ Nativ</td><td class="note-txt">Variable-referenzierter Frame</td></tr>
+    <tr><td>Layout A — Seitenleiste</td><td class="ok">✅ Empfohlen</td><td class="note-txt">Frame + Sidebar-Buttons, bewährtes Muster</td></tr>
+    <tr><td>Layout B — Tab-Leiste</td><td class="ok">✅ Möglich</td><td class="note-txt">Horizontale Buttonreihe + Frame</td></tr>
+    <tr><td>Layout C — Kacheln (Home-Screen)</td><td class="ok">✅ Möglich</td><td class="note-txt">Eigene VIS_Home mit Buttons + Frame</td></tr>
+    <tr><td>ARRAY-Tabelle (Look-Up-Table)</td><td class="ok">✅ Nativ</td><td class="note-txt">Feste ARRAY-Größe empfohlen (z.B. [0..19])</td></tr>
+    <tr><td>Signalvorschau / Oszilloskop</td><td class="warn">⚠️ Extern</td><td class="note-txt">TE1300 Scope View oder Usercontrol benötigt — nicht in Basis-Vis</td></tr>
+    <tr><td>Dynamische Tabellenzeilen (Add/Remove)</td><td class="warn">⚠️ Begrenzt</td><td class="note-txt">Feste ARRAY-Größe + n_AktuelleZeile zähler, kein dynamisches Hinzufügen</td></tr>
+    <tr><td>Datei-Import/Export (LUT)</td><td class="warn">⚠️ PLC-Code</td><td class="note-txt">FB_FileOpen / FB_FileRead im PLC-Programm, Pfad als STRING-Variable in Vis</td></tr>
+    <tr><td>Analog / Feldbus Ausgangsauswahl</td><td class="ok">✅ Nativ</td><td class="note-txt">BOOL oder ENUM Variable, Buttons mit Change-Variable Aktion</td></tr>
+    <tr><td>Rampe in ms (Limiter)</td><td class="ok">✅ Nativ</td><td class="note-txt">TIME-Variable oder REAL in ms, Anzeige mit Format-String</td></tr>
+  </table>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let curLayout = 'A';
+let curSection = 'wg';
+let enabled = false;
+let simTimer = null;
+
+// Wellengenerator
+let wgType = 1, wgFreq = 1, wgAmp = 10, wgOffset = 0, wgCyc = 0.01, wgTime = 0;
+
+// Sollwertsprünge
+let spMin=0,spMax=50,spHoehe=10,spZeit=2000,spRampe=false,spRampeMs=500;
+let spValues=[],spIdx=0,spOut=0,spTimeAcc=0,spRunning=false,spTimer=null;
+
+// Hand
+let h1=0, h2=0, o1=0, o2=0;
+
+// Frequenzgenerator
+let fqQFreq=2,fqQAmp=10,fqQPh=0,fqQEn=false;
+let fqPFreq=5,fqPAmp=8,fqPPh=0,fqPEn=false;
+let fqTime=0;
+
+// Tabelle
+const lutRows=10;
+let lutData=Array.from({length:lutRows},(_,i)=>({t:i*500,v:i*5}));
+let lutIdx=0,lutRunning=false,lutTimer=null,lutTimeAcc=0;
+let outAnalog=true,outFeldbus=false;
+
+// ── Section HTML builder ────────────────────────────────────────────────
+function buildWG(){return`
+<div class="sub-vis active" id="vis-wg">
+  <div class="sv-hdr">Wellengenerator · VIS_Wellengenerator</div>
+  <div class="wg-layout">
+    <div class="wg-left">
+      <div class="sig-row">
+        <button class="sig-btn ${wgType===0?'active':''}" id="wgR" onclick="selWG(0)">
+          <svg viewBox="0 0 55 28"><polyline points="2,22 2,6 18,6 18,22 36,22 36,6 53,6 53,22" fill="none" stroke="#888" stroke-width="2"/></svg>
+          Rechteck
+        </button>
+        <button class="sig-btn ${wgType===1?'active':''}" id="wgS" onclick="selWG(1)">
+          <svg viewBox="0 0 55 28"><path d="M2,14 C8,2 16,2 27,14 C38,26 46,26 53,14" fill="none" stroke="#888" stroke-width="2"/></svg>
+          Sinus
+        </button>
+        <button class="sig-btn ${wgType===2?'active':''}" id="wgD" onclick="selWG(2)">
+          <svg viewBox="0 0 55 28"><polyline points="2,22 14,6 27,22 40,6 53,22" fill="none" stroke="#888" stroke-width="2"/></svg>
+          Dreieck
+        </button>
+      </div>
+      <div class="p-sep"></div>
+      <div class="p-row"><span class="p-lbl" style="width:80px">Frequenz</span>
+        <input class="p-inp" id="wgFreqI" type="number" value="${wgFreq}" min="0.01" step="0.1" style="width:80px" oninput="wgFreq=+this.value;drawWGPrev()">
+        <span class="p-unit">Hz</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:80px">Amplitude</span>
+        <input class="p-inp" id="wgAmpI" type="number" value="${wgAmp}" step="0.5" style="width:80px" oninput="wgAmp=+this.value;drawWGPrev()">
+        <span class="p-unit">u</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:80px">Offset</span>
+        <input class="p-inp" id="wgOffI" type="number" value="${wgOffset}" step="0.1" style="width:80px" oninput="wgOffset=+this.value;drawWGPrev()">
+        <span class="p-unit">u</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:80px">Zykluszeit</span>
+        <input class="p-inp" type="number" value="${wgCyc}" min="0.001" step="0.001" style="width:80px" oninput="wgCyc=+this.value">
+        <span class="p-unit">s</span></div>
+    </div>
+    <div class="wg-right">
+      <div class="prev-box" style="height:120px"><svg id="wgPrev" viewBox="0 0 580 110" preserveAspectRatio="none"></svg></div>
+      <div class="p-row" style="gap:16px;font-size:10px;color:#555;">
+        <span>Typ: <strong id="wgTypTxt" style="color:#4FC3F7">${['Rechteck','Sinus','Dreieck'][wgType]}</strong></span>
+        <span>Periode: <strong id="wgPerTxt" style="color:#4FC3F7">${(1/wgFreq).toFixed(3)}s</strong></span>
+      </div>
+    </div>
+  </div>
+</div>`;}
+
+function buildSP(){calcSP();return`
+<div class="sub-vis active" id="vis-sp">
+  <div class="sv-hdr">Sollwertsprünge · VIS_Sollwertspruenge</div>
+  <div class="sp-layout">
+    <div class="sp-left">
+      <div class="sp-sec">Bereich</div>
+      <div class="p-row"><span class="p-lbl" style="width:80px">Min</span>
+        <input class="p-inp" type="number" value="${spMin}" step="1" style="width:70px" oninput="spMin=+this.value;calcSP();drawSP()">
+        <span class="p-unit">u</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:80px">Max</span>
+        <input class="p-inp" type="number" value="${spMax}" step="1" style="width:70px" oninput="spMax=+this.value;calcSP();drawSP()">
+        <span class="p-unit">u</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:80px">Sprunghöhe</span>
+        <input class="p-inp" type="number" value="${spHoehe}" min="0.01" step="1" style="width:70px" oninput="spHoehe=+this.value;calcSP();drawSP()">
+        <span class="p-unit">u</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:80px">Zeit / Stufe</span>
+        <input class="p-inp" type="number" value="${spZeit}" min="50" step="100" style="width:70px" oninput="spZeit=+this.value">
+        <span class="p-unit">ms</span></div>
+      <div class="sp-sec">Rampe</div>
+      <div class="p-row"><span class="p-lbl" style="width:80px">Verlauf</span>
+        <button class="tog-btn ${spRampe?'on':''}" id="spRBtn" onclick="spRampe=!spRampe;this.classList.toggle('on');this.textContent=spRampe?'EIN':'AUS';document.getElementById('spRInp').disabled=!spRampe;document.getElementById('spRRow').style.opacity=spRampe?'1':'0.3';drawSP()">${spRampe?'EIN':'AUS'}</button></div>
+      <div class="p-row" id="spRRow" style="opacity:0.3"><span class="p-lbl" style="width:80px">Rampenzeit</span>
+        <input class="p-inp" id="spRInp" type="number" value="${spRampeMs}" min="10" step="50" style="width:70px" disabled oninput="spRampeMs=+this.value;drawSP()">
+        <span class="p-unit">ms</span></div>
+    </div>
+    <div class="sp-right">
+      <div class="prev-box" style="flex:1;min-height:130px"><svg id="spPrev" viewBox="0 0 560 140" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="p-row" style="gap:14px;font-size:10px;color:#555;">
+        <span>Schritte: <strong id="spStTxt" style="color:#4FC3F7">${spValues.length}</strong></span>
+        <span>Bereich: <strong style="color:#4FC3F7">${spMin}→${spMax}</strong></span>
+        <span id="spRampTxt">Rampe: <strong style="color:#555">AUS</strong></span>
+      </div>
+      <div class="ctrl-row">
+        <button class="c-btn prim" onclick="startSP()">▶ Starten</button>
+        <button class="c-btn" onclick="stopSP()">■ Stoppen</button>
+        <button class="c-btn" onclick="resetSP()">↺ Zurücksetzen</button>
+        <span style="margin-left:auto;font-size:10px;color:#555">Stufe: <strong id="spIdxTxt" style="color:#4FC3F7">0</strong></span>
+      </div>
+    </div>
+  </div>
+</div>`;}
+
+function buildHand(){return`
+<div class="sub-vis active" id="vis-hand">
+  <div class="sv-hdr">Hand-Sollwert · VIS_Hand</div>
+  <div class="hand-layout">
+    <div class="hand-ch">
+      <div class="hand-ch-hdr">Kanal A — Hand-Sollwert 1</div>
+      <div class="hand-disp-big" id="hDisp1">${h1.toFixed(3)}</div>
+      <div class="hand-adj">
+        <div><button class="adj-btn" onclick="adjH(1,-1)">−−</button><div class="adj-lbl">−1.0</div></div>
+        <div><button class="adj-btn" onclick="adjH(1,-0.1)">−</button><div class="adj-lbl">−0.1</div></div>
+        <div><button class="adj-btn" onclick="adjH(1,0.1)">+</button><div class="adj-lbl">+0.1</div></div>
+        <div><button class="adj-btn" onclick="adjH(1,1)">++</button><div class="adj-lbl">+1.0</div></div>
+      </div>
+      <div class="p-sep"></div>
+      <div class="p-row"><span class="p-lbl" style="width:60px">Offset 1</span>
+        <input class="p-inp" type="number" value="${o1}" step="0.1" style="width:90px" oninput="o1=+this.value;updH()">
+        <span class="p-unit">u</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:60px">Ausgang A</span>
+        <div class="disp disp-sm" id="hOut1" style="min-width:90px">${(h1+o1).toFixed(3)}</div>
+        <span class="p-unit">u</span></div>
+    </div>
+    <div class="hand-ch">
+      <div class="hand-ch-hdr">Kanal B — Hand-Sollwert 2</div>
+      <div class="hand-disp-big" id="hDisp2">${h2.toFixed(3)}</div>
+      <div class="hand-adj">
+        <div><button class="adj-btn" onclick="adjH(2,-1)">−−</button><div class="adj-lbl">−1.0</div></div>
+        <div><button class="adj-btn" onclick="adjH(2,-0.1)">−</button><div class="adj-lbl">−0.1</div></div>
+        <div><button class="adj-btn" onclick="adjH(2,0.1)">+</button><div class="adj-lbl">+0.1</div></div>
+        <div><button class="adj-btn" onclick="adjH(2,1)">++</button><div class="adj-lbl">+1.0</div></div>
+      </div>
+      <div class="p-sep"></div>
+      <div class="p-row"><span class="p-lbl" style="width:60px">Offset 2</span>
+        <input class="p-inp" type="number" value="${o2}" step="0.1" style="width:90px" oninput="o2=+this.value;updH()">
+        <span class="p-unit">u</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:60px">Ausgang B</span>
+        <div class="disp disp-sm" id="hOut2" style="min-width:90px">${(h2+o2).toFixed(3)}</div>
+        <span class="p-unit">u</span></div>
+    </div>
+  </div>
+</div>`;}
+
+function buildFQ(){return`
+<div class="sub-vis active" id="vis-fq">
+  <div class="sv-hdr">Frequenzgenerator · VIS_Frequenzgenerator</div>
+  <div class="fq-layout">
+    <div class="fq-ch">
+      <div class="fq-ch-hdr">Kanal Q — Durchfluss-Signal</div>
+      <div class="prev-box" style="height:70px"><svg id="fqQPrev" viewBox="0 0 380 65" preserveAspectRatio="none"></svg></div>
+      <div class="p-row"><span class="p-lbl" style="width:90px">Frequenz</span>
+        <input class="p-inp" type="number" value="${fqQFreq}" min="0.01" step="0.1" style="width:80px" oninput="fqQFreq=+this.value;drawFQ()">
+        <span class="p-unit">Hz</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:90px">Amplitude</span>
+        <input class="p-inp" type="number" value="${fqQAmp}" step="0.5" style="width:80px" oninput="fqQAmp=+this.value;drawFQ()">
+        <span class="p-unit">u</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:90px">Phase</span>
+        <input class="p-inp" type="number" value="${fqQPh}" step="5" min="0" max="360" style="width:80px" oninput="fqQPh=+this.value;drawFQ()">
+        <span class="p-unit">°</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:90px">Freigabe</span>
+        <button class="tog-btn ${fqQEn?'on':''}" id="fqQBtn" onclick="fqQEn=!fqQEn;this.classList.toggle('on');this.textContent=fqQEn?'EIN':'AUS'">${fqQEn?'EIN':'AUS'}</button></div>
+      <div class="p-row" style="margin-top:4px"><span class="p-lbl" style="width:90px">Ausgang Q</span>
+        <div class="disp disp-sm" id="fqQOut">0.0000</div><span class="p-unit">u</span></div>
+    </div>
+    <div class="fq-ch">
+      <div class="fq-ch-hdr">Kanal p — Druck-Signal</div>
+      <div class="prev-box" style="height:70px"><svg id="fqPPrev" viewBox="0 0 380 65" preserveAspectRatio="none"></svg></div>
+      <div class="p-row"><span class="p-lbl" style="width:90px">Frequenz</span>
+        <input class="p-inp" type="number" value="${fqPFreq}" min="0.01" step="0.1" style="width:80px" oninput="fqPFreq=+this.value;drawFQ()">
+        <span class="p-unit">Hz</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:90px">Amplitude</span>
+        <input class="p-inp" type="number" value="${fqPAmp}" step="0.5" style="width:80px" oninput="fqPAmp=+this.value;drawFQ()">
+        <span class="p-unit">u</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:90px">Phase</span>
+        <input class="p-inp" type="number" value="${fqPPh}" step="5" min="0" max="360" style="width:80px" oninput="fqPPh=+this.value;drawFQ()">
+        <span class="p-unit">°</span></div>
+      <div class="p-row"><span class="p-lbl" style="width:90px">Freigabe</span>
+        <button class="tog-btn ${fqPEn?'on':''}" id="fqPBtn" onclick="fqPEn=!fqPEn;this.classList.toggle('on');this.textContent=fqPEn?'EIN':'AUS'">${fqPEn?'EIN':'AUS'}</button></div>
+      <div class="p-row" style="margin-top:4px"><span class="p-lbl" style="width:90px">Ausgang p</span>
+        <div class="disp disp-sm" id="fqPOut">0.0000</div><span class="p-unit">u</span></div>
+    </div>
+  </div>
+</div>`;}
+
+function buildTbl(){
+  let rows='';
+  lutData.forEach((r,i)=>{
+    rows+=`<tr ${i===lutIdx&&lutRunning?'class="lut-active"':''}>
+      <td style="color:#444">${i}</td>
+      <td><input class="lut-inp" type="number" value="${r.t}" step="100" min="0" oninput="lutData[${i}].t=+this.value"></td>
+      <td><input class="lut-inp" type="number" value="${r.v}" step="0.5" oninput="lutData[${i}].v=+this.value"></td>
+      <td><span style="width:8px;height:8px;border-radius:50%;background:${i===lutIdx&&lutRunning?'#44DD44':'#2A2A2A'};display:inline-block;box-shadow:${i===lutIdx&&lutRunning?'0 0 4px #44DD44':'none'}"></span></td>
+    </tr>`;
+  });
+  return`
+<div class="sub-vis active" id="vis-tbl">
+  <div class="sv-hdr">Tabelle — Look-Up-Table · VIS_Tabelle</div>
+  <div class="tbl-layout">
+    <div class="tbl-left">
+      <div style="overflow-y:auto;flex:1;min-height:0">
+        <table class="lut-table">
+          <thead><tr><th>Nr.</th><th>Zeit [ms]</th><th>Sollwert</th><th>Aktiv</th></tr></thead>
+          <tbody id="lutBody">${rows}</tbody>
+        </table>
+      </div>
+      <div class="ctrl-row">
+        <button class="c-btn prim" onclick="startLUT()">▶ Starten</button>
+        <button class="c-btn" onclick="stopLUT()">■ Stoppen</button>
+        <button class="c-btn" onclick="resetLUT()">↺ Zurücksetzen</button>
+        <span style="margin-left:auto;font-size:10px;color:#555">Zeile: <strong id="lutIdxTxt" style="color:#4FC3F7">0</strong> / ${lutRows-1}</span>
+      </div>
+    </div>
+    <div class="tbl-right">
+      <div class="out-sec">Ausgangskanal</div>
+      <button class="out-btn ${outAnalog?'on':''}" id="outABtn" onclick="outAnalog=!outAnalog;this.classList.toggle('on');this.querySelector('.out-dot').style.background=outAnalog?'#44CC44':'#333'">
+        <span class="out-dot" style="background:${outAnalog?'#44CC44':'#333'}"></span>Analog-Ausgang
+      </button>
+      <button class="out-btn ${outFeldbus?'on':''}" id="outFBtn" onclick="outFeldbus=!outFeldbus;this.classList.toggle('on');this.querySelector('.out-dot').style.background=outFeldbus?'#44CC44':'#333'">
+        <span class="out-dot" style="background:${outFeldbus?'#44CC44':'#333'}"></span>Feldbus-Ausgang
+      </button>
+      <div class="out-sec" style="margin-top:8px">Datei (LUT)</div>
+      <div style="font-size:10px;color:#444;line-height:1.8;background:#1C1C1C;border:1px solid #2A2A2A;border-radius:3px;padding:6px 8px;">
+        <div style="color:#555">Pfad:</div>
+        <input class="lut-inp" type="text" value="C:\LUT\profil_01.csv" style="width:100%;margin-top:2px;font-size:10px">
+        <div style="margin-top:6px;display:flex;gap:4px">
+          <button class="c-btn" style="flex:1;font-size:10px">Laden</button>
+          <button class="c-btn" style="flex:1;font-size:10px">Speichern</button>
+        </div>
+        <div style="margin-top:4px;color:#3A3A3A;font-size:9px">FB_FileOpen / FB_FileRead</div>
+      </div>
+    </div>
+  </div>
+</div>`;}
+
+// ── Navigation ────────────────────────────────────────────────────────────
+const SEC_MAP={wg:'VIS_Wellengenerator',sp:'VIS_Sollwertspruenge',hand:'VIS_Hand',fq:'VIS_Frequenzgenerator',tbl:'VIS_Tabelle'};
+const SEC_LBL={wg:'WELLENGENERATOR',sp:'SOLLWERTSPRÜNGE',hand:'HAND',fq:'FREQUENZGENERATOR',tbl:'TABELLE'};
+const BUILDERS={wg:buildWG,sp:buildSP,hand:buildHand,fq:buildFQ,tbl:buildTbl};
+
+function navigate(sec){
+  curSection=sec;
+  const html=BUILDERS[sec]();
+  ['frameA','frameB'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=html;});
+  const fc=document.getElementById('frameC');
+  if(fc){fc.innerHTML=html;}
+  if(curLayout==='C'){
+    document.getElementById('tileHome').classList.add('hidden');
+    const td=document.getElementById('tileDetail');td.classList.add('visible');
+    document.getElementById('tileDetailLabel').textContent=SEC_LBL[sec];
+  }
+  // Sidebar buttons
+  ['nbA0','nbA1','nbA2','nbA3','nbA4'].forEach((id,i)=>{
+    const el=document.getElementById(id);if(el)el.classList.toggle('active',i===Object.keys(SEC_MAP).indexOf(sec));});
+  // Tab buttons
+  ['tbB0','tbB1','tbB2','tbB3','tbB4'].forEach((id,i)=>{
+    const el=document.getElementById(id);if(el)el.classList.toggle('active',i===Object.keys(SEC_MAP).indexOf(sec));});
+  // Toolbar nav buttons
+  ['tb0','tb1','tb2','tb3','tb4'].forEach((id,i)=>{
+    const el=document.getElementById(id);if(el)el.classList.toggle('active',i===Object.keys(SEC_MAP).indexOf(sec));});
+  // Info variable
+  const iv=document.getElementById('infoVis');if(iv)iv.textContent="'"+SEC_MAP[sec]+"'";
+  // Draw previews
+  setTimeout(()=>{
+    if(sec==='wg')drawWGPrev();
+    if(sec==='sp'){calcSP();drawSP();}
+    if(sec==='fq')drawFQ();
+  },30);
+}
+
+function goHome(){
+  if(curLayout!=='C')return;
+  document.getElementById('tileHome').classList.remove('hidden');
+  document.getElementById('tileDetail').classList.remove('visible');
+}
+
+function setLayout(l,btn){
+  curLayout=l;
+  document.querySelectorAll('#btnLA,#btnLB,#btnLC').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const hmi=document.getElementById('hmi');
+  hmi.className=hmi.className.replace(/layout-[ABC]/,'')+'layout-'+l;
+  if(l==='C')goHome();
+  else navigate(curSection);
+}
+
+// ── Enable ────────────────────────────────────────────────────────────────
+function toggleEnable(){
+  enabled=!enabled;
+  const btn=document.getElementById('enBtn'),dot=document.getElementById('sdot'),txt=document.getElementById('statusTxt');
+  btn.classList.toggle('on',enabled);btn.textContent=enabled?'● FREIGEGEBEN':'■ GESPERRT';
+  dot.classList.toggle('on',enabled);txt.textContent=enabled?'FREIGEGEBEN':'GESPERRT';
+  if(enabled){if(!simTimer)simTimer=setInterval(tick,50);}
+  else{if(simTimer){clearInterval(simTimer);simTimer=null;}
+    document.getElementById('dispA').textContent='0.0000';
+    document.getElementById('dispB').textContent='0.0000';}
+}
+
+// ── Sim tick ──────────────────────────────────────────────────────────────
+function tick(){
+  const dt=0.05;wgTime+=dt;fqTime+=dt;
+  let outA=0,outB=0;
+  if(curSection==='wg'){const ph=(wgFreq*wgTime)%1;outA=wgOffset+wgAmp*waveVal(wgType,ph);}
+  else if(curSection==='sp'){outA=spRunning?spOut:0;}
+  else if(curSection==='hand'){outA=h1+o1;outB=h2+o2;}
+  else if(curSection==='fq'){
+    const phQ=(fqQFreq*fqTime+fqQPh/360)%1,phP=(fqPFreq*fqTime+fqPPh/360)%1;
+    if(fqQEn)outA=fqQAmp*Math.sin(2*Math.PI*phQ);
+    if(fqPEn)outB=fqPAmp*Math.sin(2*Math.PI*phP);
+    const qOut=document.getElementById('fqQOut'),pOut=document.getElementById('fqPOut');
+    if(qOut)qOut.textContent=outA.toFixed(4);if(pOut)pOut.textContent=outB.toFixed(4);
+  }
+  else if(curSection==='tbl'){outA=lutRunning?lutData[lutIdx].v:0;}
+  document.getElementById('dispA').textContent=outA.toFixed(4);
+  document.getElementById('dispB').textContent=outB.toFixed(4);
+}
+
+function waveVal(t,ph){
+  if(t===0)return ph<0.5?1:-1;
+  if(t===1)return Math.sin(2*Math.PI*ph);
+  const x=ph;return 2*Math.abs(2*x-Math.floor(2*x+0.5))-1;
+}
+
+// ── Wave preview ──────────────────────────────────────────────────────────
+function drawWGPrev(){
+  const svg=document.getElementById('wgPrev');if(!svg)return;
+  const W=580,H=110,mid=55,amp=42,pts=400,col=['#4A90D9','#4FC3F7','#F39C12'];
+  let d='';
+  for(let i=0;i<=pts;i++){
+    const t=i/pts,ph=(2.5*t)%1;
+    let y=mid-amp*waveVal(wgType,ph)+wgOffset*2;
+    y=Math.max(8,Math.min(H-8,y));
+    d+=(i===0?`M${(t*W).toFixed(1)},${y.toFixed(1)}`:`L${(t*W).toFixed(1)},${y.toFixed(1)}`);
+  }
+  svg.innerHTML=`<line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="#1E1E1E" stroke-width="1"/>
+    <path d="${d}" fill="none" stroke="${col[wgType]}" stroke-width="2.5"/>`;
+  const pt=document.getElementById('wgPerTxt');if(pt)pt.textContent=(1/Math.max(wgFreq,0.001)).toFixed(3)+'s';
+  const tt=document.getElementById('wgTypTxt');if(tt)tt.textContent=['Rechteck','Sinus','Dreieck'][wgType];
+}
+
+function selWG(t){
+  wgType=t;['wgR','wgS','wgD'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.classList.toggle('active',i===t);});
+  drawWGPrev();
+}
+
+// ── Step preview ──────────────────────────────────────────────────────────
+function calcSP(){
+  spValues=[];
+  if(spHoehe>0&&spMax>spMin){
+    for(let v=spMin;v<spMax-0.00001;v+=spHoehe)spValues.push(parseFloat(v.toFixed(6)));
+    spValues.push(spMax);
+  }else spValues=[spMin,spMax];
+  const el=document.getElementById('spStTxt');if(el)el.textContent=spValues.length;
+}
+function drawSP(){
+  const svg=document.getElementById('spPrev');if(!svg)return;
+  const W=560,H=140,pad={t:12,b:18,l:32,r:8};
+  const w=W-pad.l-pad.r,h=H-pad.t-pad.b,n=spValues.length,range=(spMax-spMin)||1;
+  const toY=v=>pad.t+h-((v-spMin)/range)*h,toX=i=>pad.l+(i/(n-1))*w;
+  let html='';
+  for(let i=0;i<=4;i++){
+    const gy=pad.t+(i/4)*h,gv=spMax-(i/4)*range;
+    html+=`<line x1="${pad.l}" y1="${gy.toFixed(1)}" x2="${W-pad.r}" y2="${gy.toFixed(1)}" stroke="#1E1E1E" stroke-width="1" stroke-dasharray="3,3"/>`;
+    html+=`<text x="${pad.l-3}" y="${(gy+3.5).toFixed(1)}" text-anchor="end" font-size="9" fill="#333">${gv.toFixed(0)}</text>`;
+  }
+  html+=`<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#222" stroke-width="1"/>`;
+  const col=spRampe?'#F39C12':'#4A90D9';let d='';
+  for(let i=0;i<n;i++){
+    const x=toX(i),y=toY(spValues[i]),x1=i<n-1?toX(i+1):W-pad.r;
+    if(i===0)d+=`M${x.toFixed(1)},${(H-pad.b).toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}`;
+    else{
+      const xp=toX(i-1),yp=toY(spValues[i-1]);
+      if(spRampe){const rise=Math.abs(spValues[i]-spValues[i-1]),frac=Math.min(rise/(spHoehe||1)*0.7,0.85);
+        d+=` L${xp.toFixed(1)},${yp.toFixed(1)} L${(xp+frac*(x-xp)).toFixed(1)},${y.toFixed(1)}`;
+      }else d+=` L${xp.toFixed(1)},${yp.toFixed(1)} L${x.toFixed(1)},${yp.toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}`;
+    }
+    d+=` L${x1.toFixed(1)},${y.toFixed(1)}`;
+  }
+  html+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
+  if(spRunning&&spIdx<n){const xi=toX(spIdx);html+=`<line x1="${xi.toFixed(1)}" y1="${pad.t}" x2="${xi.toFixed(1)}" y2="${H-pad.b}" stroke="#44DD44" stroke-width="1.5" stroke-dasharray="3,2" opacity="0.5"/>`;}
+  svg.innerHTML=html;
+  const rt=document.getElementById('spRampTxt');if(rt)rt.innerHTML=`Rampe: <strong style="color:${spRampe?'#F39C12':'#555'}">${spRampe?spRampeMs+'ms':'AUS'}</strong>`;
+}
+function startSP(){if(spRunning)return;calcSP();if(spValues.length<2)return;
+  spRunning=true;spIdx=0;spOut=spValues[0];spTimeAcc=0;
+  document.getElementById('spIdxTxt').textContent=0;
+  spTimer=setInterval(()=>{
+    const dt=50/1000,target=spValues[spIdx]??spMax;
+    if(spRampe){const diff=target-spOut,mc=(spHoehe/(Math.max(spRampeMs,10)/1000))*dt;
+      spOut+=Math.abs(diff)<=mc?diff:Math.sign(diff)*mc;}
+    else spOut=target;
+    spTimeAcc+=dt;
+    if(spTimeAcc>=spZeit/1000){spTimeAcc-=spZeit/1000;spIdx=spIdx<spValues.length-1?spIdx+1:0;
+      document.getElementById('spIdxTxt').textContent=spIdx;}
+    drawSP();
+  },50);}
+function stopSP(){spRunning=false;if(spTimer){clearInterval(spTimer);spTimer=null;}drawSP();}
+function resetSP(){stopSP();spIdx=0;spOut=spMin;spTimeAcc=0;document.getElementById('spIdxTxt').textContent=0;drawSP();}
+
+// ── Hand ──────────────────────────────────────────────────────────────────
+function adjH(ch,d){if(ch===1){h1=parseFloat((h1+d).toFixed(4));const el=document.getElementById('hDisp1');if(el)el.textContent=h1.toFixed(3);}
+  else{h2=parseFloat((h2+d).toFixed(4));const el=document.getElementById('hDisp2');if(el)el.textContent=h2.toFixed(3);}
+  updH();}
+function updH(){const a=document.getElementById('hOut1'),b=document.getElementById('hOut2');
+  if(a)a.textContent=(h1+o1).toFixed(3);if(b)b.textContent=(h2+o2).toFixed(3);}
+
+// ── Frequenzgenerator preview ─────────────────────────────────────────────
+function drawFQ(){
+  ['Q','P'].forEach(ch=>{
+    const svg=document.getElementById('fq'+ch+'Prev');if(!svg)return;
+    const freq=ch==='Q'?fqQFreq:fqPFreq,amp=ch==='Q'?fqQAmp:fqPAmp,ph=ch==='Q'?fqQPh:fqPPh;
+    const W=380,H=65,mid=32,a=26,pts=300;
+    let d='';
+    for(let i=0;i<=pts;i++){const t=i/pts,phase=(2*t+ph/360)%1;
+      const y=mid-a*Math.sin(2*Math.PI*phase);
+      d+=(i===0?`M${(t*W).toFixed(1)},${y.toFixed(1)}`:`L${(t*W).toFixed(1)},${y.toFixed(1)}`);
+    }
+    svg.innerHTML=`<line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="#1E1E1E" stroke-width="1"/>
+      <path d="${d}" fill="none" stroke="${ch==='Q'?'#4FC3F7':'#F39C12'}" stroke-width="2"/>`;
+  });
+}
+
+// ── LUT ───────────────────────────────────────────────────────────────────
+function startLUT(){if(lutRunning)return;lutRunning=true;lutIdx=0;lutTimeAcc=0;
+  lutTimer=setInterval(()=>{lutTimeAcc+=50;if(lutTimeAcc>=lutData[lutIdx].t){lutTimeAcc=0;
+    lutIdx=lutIdx<lutRows-1?lutIdx+1:0;document.getElementById('lutIdxTxt').textContent=lutIdx;
+    rebuildLUT();}},50);}
+function stopLUT(){lutRunning=false;if(lutTimer){clearInterval(lutTimer);lutTimer=null;}rebuildLUT();}
+function resetLUT(){stopLUT();lutIdx=0;lutTimeAcc=0;document.getElementById('lutIdxTxt').textContent=0;rebuildLUT();}
+function rebuildLUT(){const b=document.getElementById('lutBody');if(b){let rows='';
+  lutData.forEach((r,i)=>{rows+=`<tr ${i===lutIdx&&lutRunning?'class="lut-active"':''}>
+    <td style="color:#444">${i}</td>
+    <td><input class="lut-inp" type="number" value="${r.t}" step="100" min="0" oninput="lutData[${i}].t=+this.value"></td>
+    <td><input class="lut-inp" type="number" value="${r.v}" step="0.5" oninput="lutData[${i}].v=+this.value"></td>
+    <td><span style="width:8px;height:8px;border-radius:50%;background:${i===lutIdx&&lutRunning?'#44DD44':'#2A2A2A'};display:inline-block"></span></td></tr>`;});
+  b.innerHTML=rows;}}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+navigate('wg');
+</script>
+</body>
+</html>
