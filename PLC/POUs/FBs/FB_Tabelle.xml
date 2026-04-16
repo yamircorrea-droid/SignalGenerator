@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0201">
+  <fileHeader
+    companyName=""
+    productName="TwinCAT"
+    productVersion="3.1.4026.21"
+    creationDateTime="2026-04-16T00:00:00"/>
+  <contentHeader name="FB_Tabelle" modificationDateTime="2026-04-16T00:00:00">
+    <coordinateInfo>
+      <fbd><scaling x="1" y="1"/></fbd>
+      <ld><scaling x="1" y="1"/></ld>
+      <sfc><scaling x="1" y="1"/></sfc>
+    </coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes/>
+    <pous>
+
+      <!--
+        FB_Tabelle
+        ==========
+        Spielt eine Look-Up-Table (LUT) als Sollwertprofil ab.
+        Jede Zeile enthält einen Sollwert (REAL) und eine Verweildauer (ms).
+        Der Ausgang kann gleichzeitig auf einen Analog- und einen Feldbus-Kanal
+        weitergeleitet werden.
+
+        Importreihenfolge:
+          1. ST_LUT_Zeile.xml  (DUT muss zuerst importiert werden)
+          2. FB_Tabelle.xml    (diese Datei)
+
+        Verwendung (Beispiel):
+          fbTabelle : FB_Tabelle;
+          fbTabelle(
+              Freigabe         := TRUE,
+              Zykluszeit       := 0.01,
+              Tabelle          := g_LUT,
+              Zeilenanzahl     := 10,
+              Starten          := g_BtnStarten,
+              Stoppen          := g_BtnStoppen,
+              Zuruecksetzen    := g_BtnReset,
+              Analog_Freigabe  := TRUE,
+              Feldbus_Freigabe := FALSE
+          );
+          g_Ausgang := fbTabelle.Ausgang_Analog;
+      -->
+      <pou name="FB_Tabelle" pouType="functionBlock">
+
+        <interface>
+
+          <!-- ── Eingänge ─────────────────────────────────────────────────── -->
+          <inputVars>
+
+            <variable name="Freigabe">
+              <type><BOOL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                Freigabe der Funktion. Bei FALSE: alle Ausgänge = 0, Zustand zurückgesetzt.
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Zykluszeit">
+              <type><REAL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                PLC-Zykluszeit in Sekunden (z.B. 0.01 für 10 ms).
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Tabelle">
+              <type>
+                <array>
+                  <dimension lower="0" upper="19"/>
+                  <baseType><derived name="ST_LUT_Zeile"/></baseType>
+                </array>
+              </type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                Look-Up-Table mit maximal 20 Einträgen (ST_LUT_Zeile).
+                Aktive Zeilenanzahl wird über den Eingang Zeilenanzahl gesteuert.
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Zeilenanzahl">
+              <type><INT/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                Anzahl der aktiven Tabellenzeilen (1..20).
+                Werte außerhalb werden intern auf den gültigen Bereich begrenzt.
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Starten">
+              <type><BOOL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                Steigende Flanke: LUT ab Zeile 0 starten (laufende Abarbeitung wird neu gestartet).
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Stoppen">
+              <type><BOOL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                Steigende Flanke: LUT-Abarbeitung anhalten. Ausgang behält letzten Wert.
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Zuruecksetzen">
+              <type><BOOL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                Steigende Flanke: Zeiger auf Zeile 0, Ausgang = 0, Zustand zurückgesetzt.
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Analog_Freigabe">
+              <type><BOOL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                TRUE: Ausgang_Analog gibt den aktuellen Sollwert aus. FALSE: Ausgang_Analog = 0.
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Feldbus_Freigabe">
+              <type><BOOL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                TRUE: Ausgang_Feldbus gibt den aktuellen Sollwert aus. FALSE: Ausgang_Feldbus = 0.
+              </xhtml:p></documentation>
+            </variable>
+
+          </inputVars>
+
+          <!-- ── Ausgänge ─────────────────────────────────────────────────── -->
+          <outputVars>
+
+            <variable name="Ausgang_Analog">
+              <type><REAL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                Analoger Ausgangswert (aktiv wenn Analog_Freigabe = TRUE).
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Ausgang_Feldbus">
+              <type><REAL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                Feldbus-Ausgangswert (aktiv wenn Feldbus_Freigabe = TRUE).
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="AktuelleZeile">
+              <type><INT/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                Index der aktuell abgespielten Tabellenzeile (0-basiert).
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="Laeuft">
+              <type><BOOL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                TRUE: LUT wird gerade abgespielt.
+              </xhtml:p></documentation>
+            </variable>
+
+            <variable name="AmEnde">
+              <type><BOOL/></type>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                TRUE: letzte Zeile wurde vollständig abgespielt. Wird bei Starten zurückgesetzt.
+              </xhtml:p></documentation>
+            </variable>
+
+          </outputVars>
+
+          <!-- ── Lokale Variablen ──────────────────────────────────────────── -->
+          <localVars>
+
+            <variable name="tAccum">
+              <type><REAL/></type>
+              <initialValue><simpleValue value="0.0"/></initialValue>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">Zeitakkumulator in Sekunden</xhtml:p></documentation>
+            </variable>
+
+            <variable name="fZeilenDauer">
+              <type><REAL/></type>
+              <initialValue><simpleValue value="0.0"/></initialValue>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">Berechnete Verweildauer der aktuellen Zeile in Sekunden</xhtml:p></documentation>
+            </variable>
+
+            <variable name="AusgangsWert">
+              <type><REAL/></type>
+              <initialValue><simpleValue value="0.0"/></initialValue>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">Interner Ausgangswert vor Kanalweiterleitung</xhtml:p></documentation>
+            </variable>
+
+            <variable name="nZeilenLimit">
+              <type><INT/></type>
+              <initialValue><simpleValue value="1"/></initialValue>
+              <documentation><xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">Auf gültigen Bereich (1..20) begrenzte Zeilenanzahl</xhtml:p></documentation>
+            </variable>
+
+            <variable name="bStartFlanke">
+              <type><BOOL/></type>
+              <initialValue><simpleValue value="FALSE"/></initialValue>
+            </variable>
+            <variable name="bStopFlanke">
+              <type><BOOL/></type>
+              <initialValue><simpleValue value="FALSE"/></initialValue>
+            </variable>
+            <variable name="bResetFlanke">
+              <type><BOOL/></type>
+              <initialValue><simpleValue value="FALSE"/></initialValue>
+            </variable>
+            <variable name="bStartAlt">
+              <type><BOOL/></type>
+              <initialValue><simpleValue value="FALSE"/></initialValue>
+            </variable>
+            <variable name="bStopAlt">
+              <type><BOOL/></type>
+              <initialValue><simpleValue value="FALSE"/></initialValue>
+            </variable>
+            <variable name="bResetAlt">
+              <type><BOOL/></type>
+              <initialValue><simpleValue value="FALSE"/></initialValue>
+            </variable>
+
+          </localVars>
+
+        </interface>
+
+        <body>
+          <ST>
+            <xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml"><![CDATA[
+(* ─── Flankenauswertung ──────────────────────────────────────────────────── *)
+bStartFlanke := Starten       AND NOT bStartAlt;
+bStopFlanke  := Stoppen       AND NOT bStopAlt;
+bResetFlanke := Zuruecksetzen AND NOT bResetAlt;
+bStartAlt    := Starten;
+bStopAlt     := Stoppen;
+bResetAlt    := Zuruecksetzen;
+
+(* ─── Funktion gesperrt ──────────────────────────────────────────────────── *)
+IF NOT Freigabe THEN
+    Ausgang_Analog  := 0.0;
+    Ausgang_Feldbus := 0.0;
+    AusgangsWert    := 0.0;
+    AktuelleZeile   := 0;
+    tAccum          := 0.0;
+    Laeuft          := FALSE;
+    AmEnde          := FALSE;
+    RETURN;
+END_IF
+
+(* ─── Zeilenlimit berechnen (1..20) ─────────────────────────────────────── *)
+nZeilenLimit := Zeilenanzahl;
+IF nZeilenLimit < 1  THEN nZeilenLimit := 1;  END_IF
+IF nZeilenLimit > 20 THEN nZeilenLimit := 20; END_IF
+
+(* ─── Steuerung: Zurücksetzen ────────────────────────────────────────────── *)
+IF bResetFlanke THEN
+    AktuelleZeile := 0;
+    tAccum        := 0.0;
+    AusgangsWert  := 0.0;
+    Laeuft        := FALSE;
+    AmEnde        := FALSE;
+END_IF
+
+(* ─── Steuerung: Stoppen ─────────────────────────────────────────────────── *)
+IF bStopFlanke THEN
+    Laeuft := FALSE;
+END_IF
+
+(* ─── Steuerung: Starten ─────────────────────────────────────────────────── *)
+IF bStartFlanke THEN
+    AktuelleZeile := 0;
+    tAccum        := 0.0;
+    Laeuft        := TRUE;
+    AmEnde        := FALSE;
+END_IF
+
+(* ─── LUT abarbeiten ─────────────────────────────────────────────────────── *)
+IF Laeuft THEN
+    (* Sollwert der aktuellen Zeile ausgeben *)
+    AusgangsWert := Tabelle[AktuelleZeile].Sollwert;
+
+    (* Verweildauer mit Minimalschutz (>= 1 ms) *)
+    fZeilenDauer := Tabelle[AktuelleZeile].Zeit / 1000.0;
+    IF fZeilenDauer <= 0.0 THEN
+        fZeilenDauer := 0.001;
+    END_IF
+
+    (* Zeitakkumulation *)
+    tAccum := tAccum + Zykluszeit;
+
+    (* Verweildauer abgelaufen → nächste Zeile oder Ende *)
+    IF tAccum >= fZeilenDauer THEN
+        tAccum := 0.0;
+        IF AktuelleZeile < nZeilenLimit - 1 THEN
+            AktuelleZeile := AktuelleZeile + 1;
+        ELSE
+            AmEnde := TRUE;
+            Laeuft := FALSE;
+        END_IF
+    END_IF
+END_IF
+
+(* ─── Ausgangsweiterleitung ──────────────────────────────────────────────── *)
+IF Analog_Freigabe THEN
+    Ausgang_Analog := AusgangsWert;
+ELSE
+    Ausgang_Analog := 0.0;
+END_IF
+
+IF Feldbus_Freigabe THEN
+    Ausgang_Feldbus := AusgangsWert;
+ELSE
+    Ausgang_Feldbus := 0.0;
+END_IF
+]]></xhtml:p>
+          </ST>
+        </body>
+
+      </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations/>
+  </instances>
+</project>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0201">
+  <fileHeader
+    companyName=""
+    productName="TwinCAT"
+    productVersion="3.1.4026.21"
+    creationDateTime="2026-04-16T00:00:00"/>
+  <contentHeader name="ST_LUT_Zeile" modificationDateTime="2026-04-16T00:00:00">
+    <coordinateInfo>
+      <fbd><scaling x="1" y="1"/></fbd>
+      <ld><scaling x="1" y="1"/></ld>
+      <sfc><scaling x="1" y="1"/></sfc>
+    </coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes>
+
+      <!--
+        ST_LUT_Zeile
+        ============
+        Einzelner Eintrag einer Look-Up-Table (LUT).
+        Wird als ARRAY[0..19] OF ST_LUT_Zeile im FB_Tabelle verwendet.
+      -->
+      <dataType name="ST_LUT_Zeile">
+        <baseType>
+          <struct>
+
+            <variable name="Zeit">
+              <type><REAL/></type>
+              <documentation>
+                <xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                  Verweildauer dieser Zeile in Millisekunden (ms).
+                  Minimalwert: 1 ms (Werte &lt;= 0 werden intern auf 1 ms begrenzt).
+                </xhtml:p>
+              </documentation>
+            </variable>
+
+            <variable name="Sollwert">
+              <type><REAL/></type>
+              <documentation>
+                <xhtml:p xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                  Ausgabewert (Sollwert) für die Dauer dieser Zeile.
+                  Einheit abhängig vom Anwendungskontext.
+                </xhtml:p>
+              </documentation>
+            </variable>
+
+          </struct>
+        </baseType>
+      </dataType>
+
+    </dataTypes>
+    <pous/>
+  </types>
+  <instances>
+    <configurations/>
+  </instances>
+</project>
