@@ -1,0 +1,22 @@
+# TwinCAT 3 — generierte und temporäre Dateien
+_Boot/
+_CompileInfo/
+_Libraries/
+*.tmc
+*.tmcRefac
+*.compiled-library
+*.~u
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Binaries
+[Bb]in/
+[Oo]bj/
+
+# Logs
+*.log
